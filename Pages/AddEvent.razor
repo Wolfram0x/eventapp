@@ -1,0 +1,73 @@
+@page "/addevent"
+
+@inject EventService EventService
+@inject EventAppState EventAppState
+@inject NavigationManager NavigationManager
+
+<PageTitle>Add Event</PageTitle>
+
+<h3>Add Event</h3>
+
+<EditForm Model="@eventDetails" OnValidSubmit="AddEventDetails">
+<DataAnnotationsValidator />
+
+<div>
+<label for="name">Name of Event:</label>
+<InputText id="eventName" @bind-Value="eventDetails.EventName" />
+<ValidationMessage For="@(()=>eventDetails.EventName)" />
+</div>
+
+<div>
+<label for="location">Location of Event:</label>
+<InputText id="eventLocation" @bind-Value="eventDetails.EventLocation" />
+<ValidationMessage For="@(()=>eventDetails.EventLocation)" />
+</div>
+
+<div>
+<label for="datetime">Date And Time</label>
+<InputDate Type="InputDateType.DateTimeLocal" id="eventDate" @bind-Value="eventDetails.EventDate" /> <ValidationMessage For="@(()=>eventDetails.EventDate)" />
+</div>
+
+<div>
+<label for="description">Description (Optional)</label>
+<InputTextArea id="eventDescription" @bind-Value="eventDetails.EventDescription" />
+</div>
+
+<button type="submit">Add New Event</button>
+</EditForm>
+
+<NavLink href="/">Return Home Without Adding Event</NavLink>
+
+@code
+{
+    // Initialize New Event
+    private EventModel eventDetails = new();
+    
+    // Load list of events to add extra event to it.
+    private List<EventModel> events = new();
+
+/*
+    protected override void OnInitialized()
+    {
+        events = EventService.GetEvents();
+    }
+*/
+
+    protected override async Task OnInitializedAsync()
+    {
+        events = await EventAppState.LoadEventsAsync();
+    }
+
+    private async Task AddEventDetails()
+    {
+        eventDetails.ListNumber = events.Count + 1;
+        events.Add(eventDetails);
+        await EventAppState.SaveEventAsync(events);
+        NavigationManager.NavigateTo("/eventadded");
+    }
+
+    private void NavigateToList()
+    {
+        NavigationManager.NavigateTo("/eventlist");
+    }
+}

@@ -1,0 +1,101 @@
+@page "/event/{listnumber:int}"
+
+@inject EventService EventService
+@inject EventAppState EventAppState
+
+@inject NavigationManager NavigationManager
+
+<PageTitle>Event Information</PageTitle>
+
+<h2>Event Information</h2>
+
+@if (eventDetails == null)
+{
+    <p>There was an error. You may be trying to access an event that is not on the list!</p>
+}
+
+else
+{
+    <h3>Event Name</h3>
+    <p>@eventDetails.EventName</p>
+
+    <h3>Event Description</h3>
+    <p>@eventDetails.GetDescription()</p>
+
+    <h3>Event Location</h3>
+    <p>@eventDetails.EventLocation</p>
+
+    <h3>Event Date and Time</h3>
+    <p>@eventDetails.EventDate</p>
+
+    <h3>Attendees</h3>
+    @if (@eventDetails.EventAttendees.Count == 0)
+    {
+        <p>There is currently no one attending. You can be the first!</p>
+    }
+
+    else
+    {
+        <ol>
+        @foreach (RegistrationModel attendee in eventDetails.EventAttendees)
+        {
+            <li>@attendee.Name | @attendee.Email</li>
+        }
+        </ol>
+    }
+
+    <h3>Registration Form</h3>
+    <p>Would you like to register for this event? Fill out the form below!</p>
+
+    <EditForm Model="@registrationInfo" OnValidSubmit="AddAttendee">
+    <DataAnnotationsValidator />
+
+    <div>
+    <label for="attendeename">Name:</label>
+    <InputText id="attendeeName" @bind-Value="registrationInfo.Name" />
+    <ValidationMessage For="@(()=>registrationInfo.Name)" />
+    </div>
+    
+    <div>
+    <label for="email">Email:</label>
+    <InputText id="attendeeEmail" @bind-Value="registrationInfo.Email" />
+    <ValidationMessage For="@(()=>registrationInfo.Email)" />
+    </div>
+
+    <button type="submit">Register for Event</button>
+    </EditForm>
+}
+
+@code
+{
+    [Parameter]
+    public int listnumber {get; set;}
+
+    private EventModel? eventDetails = new EventModel();
+    private RegistrationModel registrationInfo = new RegistrationModel();
+
+    // Load List of Events to be Accessed
+    private List<EventModel> events = new();
+
+    /*
+    protected override void OnInitialized()
+    {
+        events = EventService.GetEvents();
+        eventDetails = events.FirstOrDefault(e => e.ListNumber == listnumber);
+    }
+    */
+
+    protected override async Task OnInitializedAsync()
+    {
+        events = await EventAppState.LoadEventsAsync();
+        eventDetails = events.FirstOrDefault(e => e.ListNumber == listnumber);
+    }
+
+    private async Task AddAttendee()
+    {
+        eventDetails ??= new EventModel();
+        eventDetails.EventAttendees.Add(registrationInfo);
+        await EventAppState.SaveEventAsync(events);
+        NavigationManager.NavigateTo("/registrationsuccess");
+    }
+}

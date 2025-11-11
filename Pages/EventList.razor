@@ -1,0 +1,44 @@
+@page "/eventlist"
+
+@inject EventService EventService
+@inject EventAppState EventAppState
+
+@inject NavigationManager NavigationManager
+
+<PageTitle>Event List</PageTitle>
+
+<h2>Event List</h2>
+
+@if (events.Count == 0)
+{
+    <p>There are no events on the list.</p> <br />
+    <p>You can add one on the <NavLink href="/addevent">Add Event</NavLink> page!</p>
+}
+
+else
+{
+    <ul>
+    @foreach (EventModel eventDetails in events)
+    {
+        <li><NavLink href="@($"/event/{eventDetails.ListNumber}")">@eventDetails.EventName | @eventDetails.EventLocation | @eventDetails.EventDate</NavLink></li>
+    }
+    </ul>
+}
+
+@code
+{
+    // Load List of Events to be Accessed
+    private List<EventModel> events = new();
+
+/*
+    protected override void OnInitialized()
+    {
+        events = EventService.GetEvents();
+    }
+*/
+
+    protected override async Task OnInitializedAsync()
+    {
+        events = await EventAppState.LoadEventsAsync();
+    }
+}
